@@ -1,0 +1,124 @@
+[
+  {
+    "title": "PowerShell encoded command",
+    "level": "high",
+    "mitre": "T1059.001",
+    "description": "Obfuscated PowerShell execution via -EncodedCommand.",
+    "selection": {
+      "CommandLine": {
+        "contains": [
+          "-encodedcommand",
+          "-enc "
+        ]
+      },
+      "Image": {
+        "endswith": "powershell.exe"
+      }
+    },
+    "condition": "all"
+  },
+  {
+    "title": "Credential dumping tool name",
+    "level": "critical",
+    "mitre": "T1003.001",
+    "description": "Known LSASS dumping tool names in process creation.",
+    "selection": {
+      "CommandLine": {
+        "contains": [
+          "mimikatz",
+          "sekurlsa",
+          "procdump"
+        ]
+      }
+    },
+    "condition": "all"
+  },
+  {
+    "title": "Suspicious rundll32 proxy execution",
+    "level": "high",
+    "mitre": "T1218.011",
+    "description": "rundll32 loading a DLL from a user-writable path.",
+    "selection": {
+      "Image": {
+        "endswith": "rundll32.exe"
+      },
+      "CommandLine": {
+        "regex": "(appdata|\\\\temp\\\\|programdata)"
+      }
+    },
+    "condition": "all"
+  },
+  {
+    "title": "New local admin added",
+    "level": "high",
+    "mitre": "T1136.001",
+    "description": "net localgroup administrators /add style account creation.",
+    "selection": {
+      "CommandLine": {
+        "contains_all": [
+          "localgroup administrators",
+          "/add"
+        ]
+      }
+    },
+    "condition": "all"
+  },
+  {
+    "title": "Shadow copy deletion",
+    "level": "critical",
+    "mitre": "T1490",
+    "description": "vssadmin deleting shadow copies - classic ransomware precursor.",
+    "selection": {
+      "CommandLine": {
+        "contains_all": [
+          "vssadmin",
+          "delete shadows"
+        ]
+      }
+    },
+    "condition": "all"
+  },
+  {
+    "title": "Failed logon burst marker",
+    "level": "medium",
+    "mitre": "T1110",
+    "description": "Single failed logon event (aggregate in SIEM for bursts).",
+    "selection": {
+      "EventID": 4625
+    },
+    "condition": "all"
+  },
+  {
+    "title": "Certutil download",
+    "level": "high",
+    "mitre": "T1105",
+    "description": "certutil used to fetch a remote file (ingress tool transfer).",
+    "selection": {
+      "Image": {
+        "endswith": "certutil.exe"
+      },
+      "CommandLine": {
+        "contains_all": [
+          "-urlcache",
+          "http"
+        ]
+      }
+    },
+    "condition": "all"
+  },
+  {
+    "title": "Registry Run key persistence",
+    "level": "high",
+    "mitre": "T1547.001",
+    "description": "reg add writing a Run/RunOnce autostart value.",
+    "selection": {
+      "CommandLine": {
+        "contains_all": [
+          "reg add",
+          "\\currentversion\\run"
+        ]
+      }
+    },
+    "condition": "all"
+  }
+]
