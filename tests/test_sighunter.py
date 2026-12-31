@@ -50,3 +50,26 @@ def test_run_key_persistence_rule():
     r=[x for x in rules() if "Run key" in x.title][0]
     assert rule_matches(r,DEMO_LOGS[7])
     assert not rule_matches(r,{"CommandLine":r"reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run"})
+
+def test_windash_expansion():
+    from sighunter import expand_windash
+    assert expand_windash("-enc ") == ["-enc ", "/enc ", "\u2013enc ", "\u2014enc ", "\u2015enc "]
+    assert expand_windash("mimikatz") == ["mimikatz"]
+
+def test_powershell_slash_and_unicode_dash_flags_match():
+    r = rules()[0]
+    img = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+    for cmd in ["powershell.exe /enc AAAA", "powershell.exe \u2013enc AAAA",
+                "pwsh.exe \u2014ec AAAA", "powershell.exe -enc AAAA"]:
+        assert rule_matches(r, {"Image": img, "CommandLine": cmd}), cmd
+
+def test_powershell_encoding_parameter_does_not_match():
+    r = rules()[0]
+    img = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+    assert not rule_matches(r, {"Image": img, "CommandLine": "powershell.exe -Encoding UTF8 -Command Get-Date"})
+    assert not rule_matches(r, {"Image": img, "CommandLine": "powershell.exe -Command Get-Process"})
+
+def test_windash_modifier_in_custom_rule():
+    r = Rule.from_dict({"title": "t", "selection": {"CommandLine": {"windash": "-nop"}}})
+    assert rule_matches(r, {"CommandLine": "powershell /nop"})
+    assert not rule_matches(r, {"CommandLine": "powershell -Command x"})
