@@ -2,8 +2,8 @@
 """SigHunter - Sigma-style detection rule testing on sample logs (Cyberjay).
 
 Offline, stdlib-only. Write detection rules as JSON (a small, honest subset
-of Sigma: field selections with contains/contains_all/equals/startswith/endswith/regex
-modifiers, `all`/`any` condition), run them over JSON-lines log samples,
+of Sigma: field selections with contains/contains_all/windash/equals/startswith/
+endswith/regex modifiers, `all`/`any` condition), run them over JSON-lines log samples,
 and see exactly which events fire - before the rule ever reaches a SIEM.
 Includes built-in starter rules mapped to MITRE ATT&CK and a tuning report
 (hit rate per rule) so noisy rules are visible early.
@@ -21,7 +21,20 @@ import re
 import sys
 from dataclasses import dataclass, field
 
-MODIFIERS = ("contains", "contains_all", "equals", "startswith", "endswith", "regex")
+MODIFIERS = ("contains", "contains_all", "windash", "equals", "startswith", "endswith", "regex")
+
+# Sigma windash: PowerShell accepts -, /, en dash, em dash and horizontal
+# bar as the parameter prefix, so "-enc" must also match "/enc" and the
+# Unicode-dash spellings. Same evasion fixed upstream in SigmaHQ PR #6806.
+WINDASH_PREFIXES = ("-", "/", "\u2013", "\u2014", "\u2015")
+
+
+def expand_windash(value: str) -> list[str]:
+    """All dash-prefix spellings of a value, original first."""
+    text = str(value)
+    if "-" not in text:
+        return [text]
+    return [text.replace("-", prefix) for prefix in WINDASH_PREFIXES]
 
 
 @dataclass
@@ -70,6 +83,9 @@ def rule_matches(rule: Rule, event: dict) -> bool:
                 if mod == "contains_all":
                     return all(_match_one(event.get(field_name), "contains", v)
                                for v in values)
+                if mod == "windash":
+                    return any(_match_one(event.get(field_name), "contains", variant)
+                               for v in values for variant in expand_windash(v))
                 return any(_match_one(event.get(field_name), mod, v) for v in values)
             field_ok = all(_mod_ok(mod, vals) for mod, vals in spec.items())
         else:  # plain value = equals
@@ -80,8 +96,8 @@ def rule_matches(rule: Rule, event: dict) -> bool:
 
 BUILTIN_RULES = [
     {"title": "PowerShell encoded command", "level": "high", "mitre": "T1059.001",
-     "description": "Obfuscated PowerShell execution via -EncodedCommand.",
-     "selection": {"CommandLine": {"contains": ["-encodedcommand", "-enc "]},
+     "description": "Obfuscated PowerShell execution via -EncodedCommand, including slash and Unicode-dash flag spellings (windash).",
+     "selection": {"CommandLine": {"windash": ["-encodedcommand", "-enc ", "-ec "]},
                    "Image": {"endswith": "powershell.exe"}}, "condition": "all"},
     {"title": "Credential dumping tool name", "level": "critical", "mitre": "T1003.001",
      "description": "Known LSASS dumping tool names in process creation.",

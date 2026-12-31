@@ -1,6 +1,6 @@
 # SigHunter - Sigma-style detection rule testing
 
-By **Cyberjay**. Write detection rules as JSON (an honest subset of Sigma: field selections with `contains`/`contains_all`/`equals`/`startswith`/`endswith`/`regex`, list = OR (`contains_all` = every term required), `all`/`any` condition), run them over JSON-lines log samples, and see exactly which events fire - plus a per-rule hit-rate tuning view - before a rule ever reaches a SIEM. Ships 8 starter rules mapped to MITRE ATT&CK.
+By **Cyberjay**. Write detection rules as JSON (an honest subset of Sigma: field selections with `contains`/`contains_all`/`windash`/`equals`/`startswith`/`endswith`/`regex`, list = OR (`contains_all` = every term required), `all`/`any` condition), run them over JSON-lines log samples, and see exactly which events fire - plus a per-rule hit-rate tuning view - before a rule ever reaches a SIEM. Ships 8 starter rules mapped to MITRE ATT&CK. The `windash` modifier expands a dash-prefixed value to every flag spelling PowerShell accepts (`-enc`, `/enc`, en/em dash, horizontal bar), the evasion fixed upstream in SigmaHQ PR #6806, so the encoded-command rule catches slash and Unicode-dash variants, not only the hyphen form.
 
 Stdlib-only Python 3.11+, fully offline, synthetic sample data only.
 A single-file offline UI lives at `ui/index.html` - paste a log + search string and verify the match in-browser.
@@ -53,7 +53,7 @@ Tuning view (hit rate - high rates on benign data mean tune before SIEM):
 
 ```bash
 pip install pytest
-python -m pytest tests -q   # 14 tests
+python -m pytest tests -q   # 18 tests
 ```
 
 CI runs the suite on Python 3.11 and 3.12 (`.github/workflows/tests.yml`).
